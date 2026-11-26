@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
-export type IconName = "book" | "test" | "users" | "clock" | "library" | "profile" | "task" | "history" | "settings" | "search" | "plus" | "arrow" | "logout" | "spark" | "close" | "chevron" | "image";
+export type IconName = "book" | "test" | "users" | "clock" | "library" | "profile" | "task" | "history" | "settings" | "search" | "plus" | "arrow" | "logout" | "spark" | "close" | "chevron" | "image" | "edit" | "trash";
 const paths: Record<IconName, React.ReactNode> = {
+ edit:<><path d="m15 4 5 5M4 20l4-1L21 6l-5-5L3 14z"/></>,
+ trash:<><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></>,
  book:<><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 12h8M8 16h5"/></>,
  test:<><rect x="5" y="3" width="14" height="18" rx="2"/><path d="m8 9 1.5 1.5L12 8m2 2h2m-8 5 1.5 1.5L12 14m2 2h2"/></>,
  users:<><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m2-16a3 3 0 0 1 0 6m2 10v-3a6 6 0 0 0-2-4"/></>,

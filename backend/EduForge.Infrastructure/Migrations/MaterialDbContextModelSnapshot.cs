@@ -22,6 +22,46 @@ namespace EduForge.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("EduForge.Domain.AiPreferenceTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Requirements")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeacherId", "Purpose", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("AiPreferenceTemplate");
+                });
+
             modelBuilder.Entity("EduForge.Domain.Assignment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -839,6 +879,198 @@ namespace EduForge.Infrastructure.Migrations
                     b.ToTable("Groups");
                 });
 
+            modelBuilder.Entity("EduForge.Domain.SubjectEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("SubjectEntry");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000001"),
+                            Name = "HTML",
+                            NormalizedName = "HTML",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000001")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000002"),
+                            Name = "CSS",
+                            NormalizedName = "CSS",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000003"),
+                            Name = "JavaScript",
+                            NormalizedName = "JAVASCRIPT",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000003")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000004"),
+                            Name = "TypeScript",
+                            NormalizedName = "TYPESCRIPT",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000004")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000005"),
+                            Name = "Python",
+                            NormalizedName = "PYTHON",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000005")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000006"),
+                            Name = "Алгоритмы",
+                            NormalizedName = "АЛГОРИТМЫ",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000006")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000007"),
+                            Name = "Анализ данных",
+                            NormalizedName = "АНАЛИЗ ДАННЫХ",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000007")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000008"),
+                            Name = "C#",
+                            NormalizedName = "C#",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000008")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000009"),
+                            Name = "SQL",
+                            NormalizedName = "SQL",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000009")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000010"),
+                            Name = "3D-моделирование",
+                            NormalizedName = "3D-МОДЕЛИРОВАНИЕ",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000010")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000011"),
+                            Name = "Tinkercad",
+                            NormalizedName = "TINKERCAD",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000011")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000012"),
+                            Name = "SketchUp",
+                            NormalizedName = "SKETCHUP",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000012")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000013"),
+                            Name = "Blender",
+                            NormalizedName = "BLENDER",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000013")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000014"),
+                            Name = "Дизайн",
+                            NormalizedName = "ДИЗАЙН",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000014")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000015"),
+                            Name = "Типографика",
+                            NormalizedName = "ТИПОГРАФИКА",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000015")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000016"),
+                            Name = "Figma",
+                            NormalizedName = "FIGMA",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000016")
+                        },
+                        new
+                        {
+                            Id = new Guid("974df4f7-4311-40c8-8d29-000000000017"),
+                            Name = "Photoshop",
+                            NormalizedName = "PHOTOSHOP",
+                            Reason = "",
+                            Status = "Approved",
+                            Version = new Guid("974df4f7-4311-40c8-8d29-000000000017")
+                        });
+                });
+
             modelBuilder.Entity("EduForge.Domain.Teacher", b =>
                 {
                     b.Property<Guid>("Id")
@@ -965,6 +1197,15 @@ namespace EduForge.Infrastructure.Migrations
                     b.HasIndex("TeacherId", "CreatedAt");
 
                     b.ToTable("Sessions");
+                });
+
+            modelBuilder.Entity("EduForge.Domain.AiPreferenceTemplate", b =>
+                {
+                    b.HasOne("EduForge.Domain.Teacher", null)
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("EduForge.Domain.Assignment", b =>

@@ -12,3 +12,4 @@
 !.env.example
 **/settings.json
 *.log
+**/diagnostic-logs/

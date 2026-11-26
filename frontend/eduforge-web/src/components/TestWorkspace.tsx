@@ -1,14 +1,17 @@
 "use client";
+import MaterialObjectivesSummary from "./MaterialObjectivesSummary";
 import SearchField from "./SearchField";
+import {materialTitle} from "../lib/catalog-style";
 import Icon from "./Icon";
 import { confirmAction } from "../lib/ui-dialog";
 import Form from "./Form";
+import PreferenceTemplates from "./PreferenceTemplates";
 import { useCallback, useEffect, useRef, useState } from "react";
 import TestPublicationControls from "./TestPublicationControls";
 import CopyUpdates from "./CopyUpdates";
 import GenerationPassport from "./GenerationPassport";
 import { QualityWarnings } from "./ControlledTest";
-import { LearningPlanEditor, CoveragePanel, QuestionGroundingEditor } from "./ControlledTest";
+import { CoveragePanel, QuestionGroundingEditor } from "./ControlledTest";
 import type { LearningContext, QuizAnalysis } from "../lib/learning";
 import CreationDialog from "./CreationDialog";
 import { request } from "../lib/api";
@@ -30,14 +33,13 @@ export default function TestWorkspace() {
   const [learning, setLearning] = useState<LearningContext | null>(null);
   const [analysis, setAnalysis] = useState<QuizAnalysis | null>(null);
   const [analysisBusy, setAnalysisBusy] = useState(false); const [analysisError, setAnalysisError] = useState("");
-  const [goalsDirty, setGoalsDirty] = useState(false);
   const handleLearningLoaded=useCallback((source:LearningContext|null)=>{setLearning(source);if(source&&!source.planNeedsReview)setError("");},[]);
   useEffect(()=>{setTeachingContext(null);setContextError("");if(!draft.materialId)return;const controller=new AbortController();void request<{level:string;language:string;requirements:string}>(`/api/materials/${draft.materialId}/teaching-context`,{signal:controller.signal}).then(value=>{if(!controller.signal.aborted)setTeachingContext(value);}).catch(ex=>{if(!controller.signal.aborted)setContextError(ex.message);});return()=>controller.abort();},[draft.materialId]);
   const previousDraft = useRef({ selected: null as string | null, draft: blank, baseline: JSON.stringify(cleanQuiz(blank)) });
   function newItem() { setTestRequirements("");previousDraft.current = { selected, draft, baseline }; const initial = { ...blank, materialId: sourceFilter, controlled: !!sourceFilter }; setDraft(initial); setTotalPoints(100); setBaseline(JSON.stringify(cleanQuiz(initial))); setSelected(null); setCreating(true); setError(""); setMessage(""); }
   function cancelCreation() { const p = previousDraft.current; setDraft(p.draft); setBaseline(p.baseline); setSelected(p.selected); setCreating(false); setError(""); }
   async function closeEditor() { if (creating) { if(dirty&&!await confirmAction("Закрыть черновик? Несохранённые изменения будут потеряны."))return;cancelCreation();return; } if (dirty && !await confirmAction("Закрыть окно? Несохранённые изменения будут потеряны.")) return; setSelected(null); setDraft(blank); setBaseline(JSON.stringify(cleanQuiz(blank))); setError(""); }
-  const dirty = JSON.stringify(cleanQuiz(draft)) !== baseline || goalsDirty; useUnsavedChanges(dirty);
+  const dirty = JSON.stringify(cleanQuiz(draft)) !== baseline; useUnsavedChanges(dirty);
   useEffect(() => {
     setAnalysis(null); setAnalysisError("");
     if ((!draft.materialId && draft.questions.length === 0) || (!selected && !creating)) { setAnalysisBusy(false); return; }
@@ -53,7 +55,7 @@ export default function TestWorkspace() {
   const fail = (ex: unknown) => setError(ex instanceof Error ? ex.message : "Не удалось выполнить запрос.");
   useEffect(() => { let cancelled = false;
     void Promise.all([request<QuizSummary[]>("/api/tests"), request<SourceMaterial[]>("/api/materials")]).then(([list, sources]) => {
-      if (cancelled) return; setTests(list); setMaterials(sources);
+      if (cancelled) return; sources=sources.map(m=>({...m,title:materialTitle(m.subject??"",m.title)}));setTests(list); setMaterials(sources);
       const source = sources.find(m => m.id === new URLSearchParams(location.search).get("materialId"));
       if (source) { const initial = { ...blank, materialId: source.id, controlled: true, title: `${source.title} — тест`.slice(0, 200) }; setDraft(initial); setBaseline(JSON.stringify(cleanQuiz(initial))); setSourceFilter(source.id); setCreating(true); }
     }).catch(ex => { if (!cancelled) fail(ex); }).finally(() => { if (!cancelled) setLoading(false); });
@@ -66,14 +68,13 @@ export default function TestWorkspace() {
     catch (ex) { fail(ex); } finally { setBusy(false); }
   }
   async function save(event: React.FormEvent) {
-    event.preventDefault(); if (goalsDirty) { setError("Сначала сохраните изменения учебных целей."); return; } if (draft.questions.reduce((sum, q) => sum + q.points, 0) !== totalPoints) { setError("Сумма баллов вопросов должна совпадать с максимальным баллом теста."); return; } setBusy(true); setError(""); setMessage("");
+    event.preventDefault(); if (draft.questions.reduce((sum, q) => sum + q.points, 0) !== totalPoints) { setError("Сумма баллов вопросов должна совпадать с максимальным баллом теста."); return; } setBusy(true); setError(""); setMessage("");
     try { const value = await request<Quiz>(`/api/tests${selected ? `/${selected}` : ""}`, { method: selected ? "PUT" : "POST", body: JSON.stringify(cleanQuiz(draft)) });
       const clean = cleanQuiz(value); setDraft(clean); setBaseline(JSON.stringify(clean)); setSelected(value.id); setCreating(false); setQuery("");
       setTests(current => [{ ...value, questionCount: value.questions.length, totalPoints: value.questions.reduce((sum, q) => sum + q.points, 0) }, ...current.filter(t => t.id !== value.id)]); setMessage("Тест сохранён");
     } catch (ex) { fail(ex); } finally { setBusy(false); }
   }
   async function generate() {
-    if(goalsDirty){setError("Сначала дождитесь предложения целей и подтвердите их или сохраните изменения целей.");return;}
     if (!Number.isInteger(totalPoints) || totalPoints < count || totalPoints > count * 100) { setError("При генерации общий балл должен быть от количества вопросов до количества вопросов × 100."); return; }
     if (!draft.materialId) { setError("Выберите сохранённый материал для генерации теста."); return; }
     if (draft.controlled && (!learning || learning.planNeedsReview)) { setError("Добавьте и подтвердите учебные цели по текущему материалу."); return; }
@@ -91,7 +92,6 @@ export default function TestWorkspace() {
   }
   function update(index: number, value: Question, keepReview = false) { setDraft(current => ({ ...current, questions: current.questions.map((q, i) => i === index ? { ...value, ...(value.grounding ? { grounding: { ...value.grounding, reviewed: keepReview && value.grounding.reviewed } } : {}) } : q) })); }
   async function regenerate(index: number) {
-    if(goalsDirty){setError("Сначала подтвердите изменения учебных целей.");return;}
     if (!learning || !draft.materialId || learning.planNeedsReview) return;
     if (!await confirmAction("Заменить только этот вопрос? Его текущие правки будут заменены AI-черновиком. Остальные вопросы сохранятся.")) return;
     setBusy(true); setError("");
@@ -112,12 +112,12 @@ export default function TestWorkspace() {
       <Form noValidate onSubmit={save}><fieldset disabled={busy}><label>Название<input required maxLength={200} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })}/></label><label>Исходный материал<select aria-label="Исходный материал" value={draft.materialId ?? ""} onChange={async e => { const materialId=e.target.value; if (draft.questions.length && !await confirmAction("Сменить исходный материал? Связи вопросов и отметки проверки будут сброшены.")) return; setLearning(null); setDraft({ ...draft, materialId: materialId || null, controlled: !!materialId, questions: draft.questions.map(q => ({ ...q, grounding: null })) }); }}><option value="">Без материала — ручной тест</option>{materials.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}</select></label>
         {draft.materialId && <><label className="check-label"><input type="checkbox" checked={!!draft.controlled} onChange={e => setDraft({ ...draft, controlled: e.target.checked })}/>Контролировать основания и покрытие учебных целей</label>
           {!draft.controlled && <p className="hint">Обычный режим: основания и покрытие не обязательны. Включите контроль для проверки связей с материалом.</p>}
-          {draft.controlled && <><LearningPlanEditor key={draft.materialId} materialId={draft.materialId} disabled={busy} onLoaded={handleLearningLoaded} onDirty={setGoalsDirty}/><CoveragePanel analysis={analysis} pending={analysisBusy} error={analysisError}/></>}
+          {draft.controlled && <><MaterialObjectivesSummary key={draft.materialId} materialId={draft.materialId} onLoaded={handleLearningLoaded}/>{draft.questions.length>0&&<details><summary>Покрытие учебных целей вопросами</summary><CoveragePanel analysis={analysis} pending={analysisBusy} error={analysisError}/></details>}</>}
         </>}
         {!draft.controlled && <QualityWarnings analysis={analysis}/>}
-        <label>Максимальный балл за тест<input type="number" required min={1} max={10000} step={1} value={totalPoints} onChange={e => setTotalPoints(Number(e.target.value))}/></label><p className="hint">Сумма баллов вопросов: {draft.questions.reduce((sum, q) => sum + q.points, 0)} из {totalPoints}. AI распределит общий балл по вопросам. Для ручного теста укажите баллы каждого вопроса.</p><details className="ai-settings"><summary>✦ Создать вопросы с AI</summary><div className="fields"><label>Количество<input type="number" min={1} max={30} value={count} onChange={e => setCount(Number(e.target.value))}/></label><label>Сложность<select aria-label="Сложность" value={difficulty} onChange={e => setDifficulty(e.target.value)}><option>Лёгкая</option><option>Средняя</option><option>Сложная</option></select></label></div><div className="type-options">{Object.entries(questionTypes).map(([type, label]) => <label className="check-label" key={type}><input type="checkbox" checked={types.includes(type as QuestionType)} onChange={e => setTypes(current => e.target.checked ? [...current, type as QuestionType] : current.filter(t => t !== type))}/>{label}</label>)}</div><label>Пожелания к тесту<textarea aria-label="Пожелания к тесту" className="resize-none" rows={2} maxLength={2000} value={testRequirements} onChange={e=>setTestRequirements(e.target.value)} placeholder="Например: для детей 6–10 лет, короткие вопросы и простые слова"/></label>
+        <label>Максимальный балл за тест<input type="number" required min={1} max={10000} step={1} value={totalPoints} onChange={e => setTotalPoints(Number(e.target.value))}/></label><p className="hint">Сумма баллов вопросов: {draft.questions.reduce((sum, q) => sum + q.points, 0)} из {totalPoints}. AI распределит общий балл по вопросам. Для ручного теста укажите баллы каждого вопроса.</p><details className="ai-settings"><summary>✦ Создать вопросы с AI</summary><div className="fields"><label>Количество<input type="number" min={1} max={30} value={count} onChange={e => setCount(Number(e.target.value))}/></label><label>Сложность<select aria-label="Сложность" value={difficulty} onChange={e => setDifficulty(e.target.value)}><option>Лёгкая</option><option>Средняя</option><option>Сложная</option></select></label></div><div className="type-options">{Object.entries(questionTypes).map(([type, label]) => <label className="check-label" key={type}><input type="checkbox" checked={types.includes(type as QuestionType)} onChange={e => setTypes(current => e.target.checked ? [...current, type as QuestionType] : current.filter(t => t !== type))}/>{label}</label>)}</div><PreferenceTemplates purpose="Test" key={selected??"new-test"} requirements={testRequirements} onApply={setTestRequirements} disabled={busy}/>
         {draft.materialId&&<div className="test-teaching-context">{teachingContext?<><p className="hint"><strong>Из материала:</strong> {teachingContext.level} · {teachingContext.language}</p>{teachingContext.requirements?<p className="hint">{teachingContext.requirements}</p>:<p className="hint">Сохранённых пожеланий к материалу нет. Возраст и особенности аудитории можно указать выше.</p>}</>:<p className="hint">{contextError||"Загружаем условия исходного материала…"}</p>}</div>}
-        <p className="hint">AI использует знания из материала и учитывает его сохранённые пожелания, возраст, уровень и язык. Пожелания к тесту уточняют эти настройки. Проверьте возрастную уместность и правильность вопросов.</p><button type="button" disabled={!draft.materialId || types.length === 0} onClick={generate}>Сгенерировать вопросы</button></details>
+        <p className="hint">AI использует знания из материала и учитывает его сохранённые пожелания, возраст, уровень и язык. Пожелания к тесту уточняют эти настройки. Проверьте возрастную уместность и правильность вопросов.</p><button type="button" disabled={!draft.materialId || types.length === 0 || (!!draft.controlled&&(!learning||learning.planNeedsReview||!learning.objectives.length))} onClick={generate}>Сгенерировать вопросы</button></details>
         {draft.questions.map((q, index) => <div className="question-card" key={index}><div className="section-title"><h2>Вопрос {index + 1}</h2><div className="row-actions"><button type="button" disabled={index === 0} aria-label={`Вопрос ${index + 1} вверх`} onClick={() => move(index, -1)}>↑</button><button type="button" disabled={index === draft.questions.length - 1} aria-label={`Вопрос ${index + 1} вниз`} onClick={() => move(index, 1)}>↓</button><button type="button" aria-label={`Удалить вопрос ${index + 1}`} onClick={() => setDraft({ ...draft, questions: draft.questions.filter((_, i) => i !== index) })}>×</button></div></div>
           <div className="fields"><label>Тип<select aria-label="Тип" value={q.type} onChange={e => update(index, { ...newQuestion(e.target.value as QuestionType), text: q.text, points: q.points })}>{Object.entries(questionTypes).map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select></label><label>Баллы<input type="number" required min={1} max={100} value={q.points} onChange={e => update(index, { ...q, points: Number(e.target.value) })}/></label></div>
           <label>Формулировка<textarea aria-label="Формулировка" className="resize-none" required maxLength={4000} rows={3} value={q.text} onChange={e => update(index, { ...q, text: e.target.value })}/></label>

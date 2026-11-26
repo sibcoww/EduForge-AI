@@ -50,7 +50,7 @@ export default function SourcePicker({ selected, onChange, disabled }: {
     onChange(next); setError("");
   }
   const characterCount = selected.reduce((sum, s) => sum + (details[s.documentId]?.sections.filter(p => s.sectionIds.includes(p.id)).reduce((n, p) => n + p.text.length, 0) ?? 0), 0);
-  return <details className="learning-panel source-picker"><summary>Источники для генерации {selected.length > 0 && `· выбрано ${selected.length}`}</summary>
+  return <details className="learning-panel source-picker"><summary>Использовать свой учебник или документ {selected.length > 0 && `· выбрано ${selected.length}`}</summary>
     <p className="hint">PDF с текстовым слоем, DOCX, TXT или Markdown в UTF-8, до 10 МБ. Выберите нужные страницы или фрагменты. При генерации выбранный текст отправляется AI-провайдеру.</p>
     <label className="upload-button">{busy ? "Читаем источник…" : "+ Загрузить источник"}<input type="file" aria-label="Загрузить учебный источник" accept=".pdf,.docx,.txt,.md" disabled={disabled || busy} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ""; }}/></label>
     {error && <p role="alert" className="alert">{error}</p>}

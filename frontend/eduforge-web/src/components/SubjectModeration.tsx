@@ -1,0 +1,13 @@
+"use client";
+import {useEffect,useState} from "react";
+import {request} from "../lib/api";
+import Form from "./Form";
+import SearchField from "./SearchField";
+type Subject={id:string;name:string;status:string;reason:string;version:string};
+export default function SubjectModeration(){
+ const [items,setItems]=useState<Subject[]>([]),[selected,setSelected]=useState<Subject|null>(null),[query,setQuery]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
+ async function load(){setBusy(true);try{setItems(await request<Subject[]>("/api/admin/subjects"));setError("");}catch(e){setError(e instanceof Error?e.message:"Не удалось загрузить предметы");}finally{setBusy(false);}}
+ useEffect(()=>{void load();},[]);
+ async function decide(status:string){if(!selected)return;setBusy(true);setError("");try{const updated=await request<Subject>("/api/admin/subjects/"+selected.id,{method:"PUT",body:JSON.stringify({...selected,status})});setItems(old=>old.map(x=>x.id===updated.id?updated:x));setSelected(null);setNotice(status==="Approved"?"Предмет добавлен в общий справочник.":"Предложение отклонено. Материалы преподавателей сохранены.");}catch(e){setError(e instanceof Error?e.message:"Не удалось сохранить решение");}finally{setBusy(false);}}
+ return <section className="editor"><h2>Справочник предметов</h2><p>Новые названия проверяет администратор. Отклонение убирает название из общих подсказок, но не запрещает личные материалы.</p><SearchField label="Поиск предметов в справочнике" value={query} onChange={setQuery}/><button type="button" disabled={busy} onClick={load}>Обновить справочник</button>{error&&<p className="alert" role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}<div className="discipline-tags">{items.filter(x=>x.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(x=><button type="button" disabled={busy} key={x.id} onClick={()=>setSelected({...x})}>{x.name} · {x.status==="Pending"?"На проверке":x.status==="Approved"?"Одобрен":"Отклонён"}</button>)}</div>{selected&&<Form noValidate onSubmit={e=>{e.preventDefault();void decide("Approved");}}><fieldset disabled={busy}><label>Название предмета<input required maxLength={100} value={selected.name} onChange={e=>setSelected({...selected,name:e.target.value})}/></label><label>Причина отклонения<textarea aria-label="Причина отклонения предмета" maxLength={500} value={selected.reason} onChange={e=>setSelected({...selected,reason:e.target.value})}/></label><button className="primary">Одобрить предмет</button><button type="button" onClick={()=>decide("Rejected")}>Отклонить предмет</button><button type="button" onClick={()=>setSelected(null)}>Отмена</button></fieldset></Form>}</section>;
+}

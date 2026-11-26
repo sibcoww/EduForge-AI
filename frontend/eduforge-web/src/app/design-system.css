@@ -68,3 +68,7 @@ summary{cursor:pointer}details[open]>summary{margin-bottom:16px}.ai-settings,.le
 @media(max-width:650px){.access-options{grid-template-columns:1fr}.access-option{padding:14px}.question-grounding>summary .learning-badge{display:block;margin:8px 0}.share-link{padding:12px}}
 
 .access-options:not(:disabled) .access-option:hover{border-color:var(--color-primary)}.access-options:disabled .access-option{cursor:not-allowed;opacity:.65}
+.catalog-grid a.material,.catalog-grid a.material:visited{color:var(--color-ink);text-decoration:none}
+.material-main-link,.material-main-link:visited{color:var(--color-ink);text-decoration:none}.material-main-link::after{content:"";position:absolute;inset:0;border-radius:inherit}.material .card-open{position:relative;z-index:1;text-decoration:none}.material:focus-within{outline:2px solid var(--color-primary);outline-offset:3px}
+.brief-goals-actions{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}.brief-goals-add{display:flex;flex-direction:column;align-items:flex-start;gap:10px}.brief-goals-plus{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0}.brief-goals-actions>button{margin-left:auto}
+.objective-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:end}.objective-row>label{margin-bottom:0}.objective-row input{height:47px;min-height:47px}.objective-row>button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:47px;margin:0;padding:0}

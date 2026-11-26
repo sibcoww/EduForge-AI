@@ -5,7 +5,7 @@ export type Question = { type: QuestionType; text: string; points: number; model
 export type QuizDraft = { title: string; materialId: string | null; questions: Question[]; controlled?: boolean; generationRunId?: string | null };
 export type Quiz = QuizDraft & { id: string; updatedAt: string };
 export type QuizSummary = { id: string; title: string; materialId: string | null; questionCount: number; totalPoints: number };
-export type SourceMaterial = { id: string; title: string };
+export type SourceMaterial = { id: string; title: string; subject: string };
 export function plainAiText(value:string):string {
   return value.split(/(```[\s\S]*?```|`[^`\r\n]*`)/g).map((part,i)=>i%2?part:part.replace(/(?<![\w*])\*\*(\S(?:[^\r\n]*?\S)?)\*\*(?![\w*])/g,"$1")).join("");
 }

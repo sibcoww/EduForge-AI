@@ -9,7 +9,7 @@ namespace EduForge.Api;
 
 public sealed class GenerationSourceChangedException(string message) : Exception(message);
 
-public sealed class GenerationRecorder(MaterialDbContext db, IConfiguration config)
+public sealed class GenerationRecorder(MaterialDbContext db, IConfiguration config, DiagnosticLog diagnostics)
 {
     public async Task<(GenerationRun Run, T Result)> Record<T>(Guid owner, string kind, string template, object parameters,
         object sources, object provider, Func<Task<T>> generate, CancellationToken ct)
@@ -36,6 +36,7 @@ public sealed class GenerationRecorder(MaterialDbContext db, IConfiguration conf
                 if (run.Status == "Failed" && receipt.ErrorCode is not null) run.Failure = receipt.ErrorCode;
             }
             using var completion = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            diagnostics.Write("generation", new { requestId = Activity.Current?.GetTagItem("diagnostic.request_id"), runId = run.Id, kind, template, run.Status, run.Failure, durationMs = watch.ElapsedMilliseconds, run.InputTokens, run.OutputTokens });
             await db.SaveChangesAsync(completion.Token);
         }
     }

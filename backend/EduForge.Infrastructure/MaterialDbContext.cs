@@ -29,6 +29,22 @@ public sealed class MaterialDbContext(DbContextOptions<MaterialDbContext> option
     public DbSet<PublishedMaterial> Publications => Set<PublishedMaterial>();
     protected override void OnModelCreating(ModelBuilder builder)
     {
+        builder.Entity<SubjectEntry>().HasIndex(x => x.NormalizedName).IsUnique();
+        builder.Entity<SubjectEntry>().Property(x => x.Name).HasMaxLength(100);
+        builder.Entity<SubjectEntry>().Property(x => x.NormalizedName).HasMaxLength(200);
+        builder.Entity<SubjectEntry>().Property(x => x.Reason).HasMaxLength(500);
+        builder.Entity<SubjectEntry>().Property(x => x.Version).IsConcurrencyToken();
+        builder.Entity<AiPreferenceTemplate>().HasOne<Teacher>().WithMany().HasForeignKey(x => x.TeacherId).OnDelete(DeleteBehavior.Cascade);
+        builder.Entity<AiPreferenceTemplate>().HasIndex(x => new { x.TeacherId, x.Purpose, x.NormalizedName }).IsUnique();
+        builder.Entity<AiPreferenceTemplate>().Property(x => x.Purpose).HasMaxLength(20);
+        builder.Entity<AiPreferenceTemplate>().Property(x => x.Name).HasMaxLength(100);
+        builder.Entity<AiPreferenceTemplate>().Property(x => x.Requirements).HasMaxLength(4000);
+        builder.Entity<AiPreferenceTemplate>().Property(x => x.Version).IsConcurrencyToken();
+        var initialSubjects = new[] { "HTML", "CSS", "JavaScript", "TypeScript", "Python", "Алгоритмы", "Анализ данных", "C#", "SQL", "3D-моделирование", "Tinkercad", "SketchUp", "Blender", "Дизайн", "Типографика", "Figma", "Photoshop" };
+        for (var i = 0; i < initialSubjects.Length; i++) {
+            var id = Guid.Parse($"974df4f7-4311-40c8-8d29-{i+1:000000000000}");
+            builder.Entity<SubjectEntry>().HasData(new SubjectEntry { Id = id, Name = initialSubjects[i], NormalizedName = initialSubjects[i].ToUpperInvariant(), Status = "Approved", Version = id });
+        }
         builder.Entity<ContentAccess>().HasOne<Teacher>().WithMany().HasForeignKey(x=>x.TeacherId).OnDelete(DeleteBehavior.Cascade);
         builder.Entity<ContentAccess>().HasIndex(x=>new{x.Kind,x.SourceId}).IsUnique();
         builder.Entity<ContentAccess>().HasIndex(x=>x.Token).IsUnique();

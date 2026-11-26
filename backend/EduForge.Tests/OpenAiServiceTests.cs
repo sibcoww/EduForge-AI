@@ -25,6 +25,39 @@ public sealed class OpenAiServiceTests
         ["AI:ApiKey"] = "fake-test-key", ["AI:Model"] = "configured-test-model"
     }).Build());
     [Fact]
+    public async Task BriefGoalsAndMaterialRequestsCarryTeacherInputsAndConfirmedObjectives()
+    {
+        var goalResponse=JsonSerializer.Serialize(new{status="completed",output=new[]{new{content=new[]{new{type="output_text",text=JsonSerializer.Serialize(new{objectives=new[]{"Применять цикл for"}})}}}}});
+        var handler=new Handler(HttpStatusCode.OK,goalResponse);var service=Service(handler);
+        var brief=new GenerateMaterial("Python","Циклы","Дети 10–14 лет; 80 минут");
+        var source=new SourceExcerpt(Guid.NewGuid(),Guid.NewGuid(),"Lesson.txt","Page 1","for перебирает элементы");
+        await service.SuggestFromBriefAsync(brief,[source],default);
+        using(var request=JsonDocument.Parse(handler.RequestBody!)){
+            using var data=JsonDocument.Parse(request.RootElement.GetProperty("input").GetString()!);
+            Assert.Equal(brief.Topic,data.RootElement.GetProperty("brief").GetProperty("Topic").GetString());
+            Assert.Single(data.RootElement.GetProperty("sources").EnumerateArray());
+            Assert.Contains("Урок ещё не создан",request.RootElement.GetProperty("instructions").GetString());
+        }
+        await service.GenerateMaterialAsync(brief with{Objectives=["Применять цикл for"]},default);
+        using var material=JsonDocument.Parse(handler.RequestBody!);using var input=JsonDocument.Parse(material.RootElement.GetProperty("input").GetString()!);
+        Assert.Equal("Применять цикл for",input.RootElement.GetProperty("Objectives")[0].GetString());
+    }
+    [Fact]
+    public async Task CitationRepairSendsDraftAndAccumulatesBothRequestsUsage()
+    {
+        var source = new SourceExcerpt(Guid.NewGuid(), Guid.NewGuid(), "Lesson.txt", "Text", "A loop repeats actions.");
+        var lesson = new GeneratedSourceLesson([new("paragraph", "Loops repeat.", "", [new(source.DocumentId, source.SectionId, source.Text)])]);
+        var response = JsonSerializer.Serialize(new { status = "completed", model = "test-model", usage = new { input_tokens = 100, output_tokens = 20 }, output = new[] { new { content = new[] { new { type = "output_text", text = JsonSerializer.Serialize(lesson) } } } } });
+        var handler = new Handler(HttpStatusCode.OK, response); var service = Service(handler);
+        await service.GenerateFromSourcesAsync(new("Python", "Loops", "", "Beginner", "English"), [source], default);
+        await service.RepairCitationsAsync(lesson.Blocks, [source], default);
+        Assert.Equal(200, service.LastReceipt!.InputTokens); Assert.Equal(40, service.LastReceipt.OutputTokens);
+        using var payload = JsonDocument.Parse(handler.RequestBody!);
+        using var input = JsonDocument.Parse(payload.RootElement.GetProperty("input").GetString()!);
+        Assert.Single(input.RootElement.GetProperty("blocksToRepair").EnumerateArray());
+        Assert.Contains("Исправь только evidence", payload.RootElement.GetProperty("instructions").GetString());
+    }
+    [Fact]
     public async Task RemovesBoldBeforeValidatingTrueFalseOptions()
     {
         var text=JsonSerializer.Serialize(new{title="**Тест**",questions=new[]{new{type="TrueFalse",text="Это **объект**?",points=1,modelAnswer="**Да**",options=new[]{new{text="**Да**",isCorrect=true},new{text="**Нет**",isCorrect=false}}}}});

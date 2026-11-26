@@ -9,7 +9,7 @@ export type RunDetail = RunSummary & { parameters: unknown; sources: unknown; re
 export default function GenerationPassport({ id }: { id: string }) {
   const [value, setValue] = useState<RunDetail | null>(null); const [error, setError] = useState("");
   useEffect(() => { const controller = new AbortController(); void request<RunDetail>(`/api/generations/${id}`, { signal: controller.signal }).then(setValue).catch(e => { if (!controller.signal.aborted) setError(e.message); }); return () => controller.abort(); }, [id]);
-  const labels:Record<string,string>={subject:"Предмет",topic:"Тема",title:"Название",requirements:"Пожелания",level:"Уровень",language:"Язык",questioncount:"Количество вопросов",totalpoints:"Общий балл",difficulty:"Сложность",types:"Типы вопросов",materialid:"Исходный материал"};
+  const labels:Record<string,string>={subject:"Предмет",topic:"Тема",title:"Название",requirements:"Пожелания",objectives:"Учебные цели",level:"Уровень",language:"Язык",questioncount:"Количество вопросов",totalpoints:"Общий балл",difficulty:"Сложность",types:"Типы вопросов",materialid:"Исходный материал"};
   const params=value?.parameters&&typeof value.parameters==="object"?Object.entries(value.parameters).filter(([key,item])=>labels[key.toLowerCase()]&&key.toLowerCase()!=="materialid"&&item!==null&&item!==""):[];
   return <details className="generation-passport"><summary><Icon name="spark" size={17}/><span>Сведения о генерации</span></summary>{error&&<p className="alert" role="alert">{error}</p>}{value?<>
     <p className="hint">{generationKinds[value.kind]??value.kind} · {new Date(value.startedAt).toLocaleString("ru-RU")}</p>

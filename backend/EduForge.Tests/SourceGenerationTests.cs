@@ -14,7 +14,16 @@ namespace EduForge.Tests;
 
 public sealed class SourceGenerationTests
 {
-    private sealed class SourceAi(bool forge = false) : ISourceMaterialAiService, IAiDiagnostics {
+    private sealed class SourceAi(bool forge = false, bool repairSucceeds = false) : ISourceMaterialAiService, IAiDiagnostics {
+        public int Repairs;
+        public int RepairedBlocks;
+        public Task<GeneratedSourceLesson> RepairCitationsAsync(List<GeneratedLessonBlock> blocks, List<SourceExcerpt> sources, CancellationToken ct) {
+            Repairs++; RepairedBlocks = blocks.Count;
+            return Task.FromResult(new GeneratedSourceLesson(blocks.Select(b => b with {
+                Text = "Repair must not overwrite the lesson",
+                Evidence = [new(sources[0].DocumentId, sources[0].SectionId, repairSucceeds ? sources[0].Text : "Still fabricated")]
+            }).ToList()));
+        }
         public AiReceipt? LastReceipt => new("test-provider-snapshot", 120, 80);
         public List<SourceExcerpt>? Received;
         public Task<GeneratedSourceLesson> GenerateFromSourcesAsync(GenerateMaterial input, List<SourceExcerpt> sources, CancellationToken ct) {
@@ -67,10 +76,36 @@ public sealed class SourceGenerationTests
 
     [Fact]
     public async Task FabricatedCitationFailsAndFailureIsRecordedWithoutSavingMaterial() {
-        using var factory = new ApiFactory { SourceAi = new SourceAi(true) }; using var client = factory.Browser(); await Login(client, "source-invalid@example.test");
+        var ai = new SourceAi(true);
+        using var factory = new ApiFactory { SourceAi = ai }; using var client = factory.Browser(); await Login(client, "source-invalid@example.test");
         var response = await Generate(client, await Upload(client)); Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal(1, ai.Repairs);
         Assert.Empty((await client.GetFromJsonAsync<JsonElement[]>("/api/materials"))!);
         var runs = (await client.GetFromJsonAsync<JsonElement[]>("/api/generations"))!; Assert.Single(runs); Assert.Equal("Failed", runs[0].GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task RepairsOnlyInvalidEvidenceOnceWithoutReplacingContent() {
+        var ai = new SourceAi(true, true);
+        using var factory = new ApiFactory { SourceAi = ai }; using var client = factory.Browser();
+        await Login(client, "source-repair@example.test");
+        var response = await Generate(client, await Upload(client));
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        Assert.Equal(1, ai.Repairs); Assert.Equal(1, ai.RepairedBlocks);
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var content = result.GetProperty("content").GetString()!;
+        Assert.Contains("Цикл for", System.Text.RegularExpressions.Regex.Unescape(content));
+        Assert.DoesNotContain("Repair must not overwrite", content);
+        var runs = (await client.GetFromJsonAsync<JsonElement[]>("/api/generations"))!;
+        Assert.Single(runs); Assert.Equal("Completed", runs[0].GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task ValidCitationsDoNotTriggerAnExtraRequest() {
+        var ai = new SourceAi(); using var factory = new ApiFactory { SourceAi = ai }; using var client = factory.Browser();
+        await Login(client, "source-no-repair@example.test");
+        (await Generate(client, await Upload(client))).EnsureSuccessStatusCode();
+        Assert.Equal(0, ai.Repairs);
     }
 
     [Fact]
